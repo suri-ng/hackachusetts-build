@@ -4,7 +4,7 @@
   <p><strong>Verified climate-action rewards built with Next.js, TypeScript, Supabase, and Claude Vision.</strong></p>
   <p>
     Turn local environmental action into proof sponsors can count.<br /><br />
-    Try it: https://hackachusetts-build.vercel.app/
+    Live demo: https://hackachusetts-build.vercel.app | Source code: https://github.com/suri-ng/hackachusetts-build
   </p>
 </div>
 
