@@ -1,3 +1,24 @@
+## Current camera-first MVP
+
+The current UI has two tabs: **Clean up** and **Progress**. Start with the large camera button, take a before photo, clean the area, tap **Done cleaning**, and take an after photo. The result immediately shows earned points and updated community progress.
+
+- Both photos are captured from a live camera preview. There is no gallery, file picker, or sample-photo action in the current flow.
+- Verification is explicitly simulated. The current UI does not call Claude or the legacy verification APIs, even when live credentials are configured.
+- Photos, unfinished cleanups, points, and history are stored in this browser using IndexedDB. The latest 20 photo pairs are retained; lifetime demo totals remain. Clearing site data removes this local data.
+- The camera requires localhost or HTTPS. A phone opening a computer's plain HTTP network address cannot use this camera flow; use an HTTPS development preview for phone testing.
+- `/mission` and `/verify` redirect to the cleanup tab. The earlier backend and review implementation remains in the repository for future integration.
+
+For local development on Windows:
+
+```powershell
+npm.cmd ci --cache .npm-cache
+npm.cmd run dev
+```
+
+Open http://localhost:3000. Saving a source file updates the local app through Next.js Fast Refresh; no deployment is required. The project-local npm cache avoids filling the Windows system drive during dependency installation. If the server is already running, use that server rather than starting a second copy.
+
+The documentation below describes the earlier live-service implementation and its setup, rather than the currently active camera demo.
+
 <div align="center">
   <img src="public/sprout-logo.png" alt="Sprout logo" width="110" />
   <h1>Sprout (Hackachusetts @ MIT + The Engine)</h1>
