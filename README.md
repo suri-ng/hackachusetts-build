@@ -1,24 +1,3 @@
-## Current camera-first MVP
-
-The current UI has two tabs: **Clean up** and **Progress**. Start with the large camera button, take a before photo, clean the area, tap **Done cleaning**, and take an after photo. The result immediately shows earned points and updated community progress.
-
-- Both photos are captured from a live camera preview. There is no gallery, file picker, or sample-photo action in the current flow.
-- Verification is explicitly simulated. The current UI does not call Claude or the legacy verification APIs, even when live credentials are configured.
-- Photos, unfinished cleanups, points, and history are stored in this browser using IndexedDB. The latest 20 photo pairs are retained; lifetime demo totals remain. Clearing site data removes this local data.
-- The camera requires localhost or HTTPS. A phone opening a computer's plain HTTP network address cannot use this camera flow; use an HTTPS development preview for phone testing.
-- `/mission` and `/verify` redirect to the cleanup tab. The earlier backend and review implementation remains in the repository for future integration.
-
-For local development on Windows:
-
-```powershell
-npm.cmd ci --cache .npm-cache
-npm.cmd run dev
-```
-
-Open http://localhost:3000. Saving a source file updates the local app through Next.js Fast Refresh; no deployment is required. The project-local npm cache avoids filling the Windows system drive during dependency installation. If the server is already running, use that server rather than starting a second copy.
-
-The documentation below describes the earlier live-service implementation and its setup, rather than the currently active camera demo.
-
 <div align="center">
   <img src="public/sprout-logo.png" alt="Sprout logo" width="110" />
   <h1>Sprout (Hackachusetts @ MIT + The Engine)</h1>
@@ -34,62 +13,70 @@ The documentation below describes the earlier live-service implementation and it
 Environmental programs often struggle to prove that funded actions actually happened. Sprout connects sponsors and participants through a simple **mission → proof → verification → reward** workflow:
 
 - a sponsor backs a cleanup goal;
-- a participant commits a before photo, completes the cleanup, and submits an after photo;
-- Sprout validates ownership, duplicate, location/time, and visual signals;
-- clear evidence passes, duplicate or conclusively weak evidence rejects, and borderline non-duplicate evidence enters protected review;
-- each approved cleanup advances the campaign and awards configured points exactly once.
+- a participant takes a before photo, cleans the area, and takes an after photo;
+- a completed cleanup advances community progress and earns points;
+- participants can revisit their photos and accomplishments in one place.
 
-The result is an auditable link between individual action and sponsor-funded impact.
+The current MVP demonstrates this workflow through two tabs, **Clean up** and **Progress**, with real camera capture and explicitly simulated verification, rewards, and campaign content. The Supabase and Claude backend remains implemented for future integration, but the current photo flow does not call it, even when live credentials are configured.
 
 ## Core features
 
 - **Camera-first cleanup evidence**
-  - real before/after image capture with decoded-byte, format, dimension, pixel, and 10 MB validation;
-  - the before photo is committed first, then the user returns with a matching after photo;
-  - live mode hides demo fixtures and requests the rear camera on supported phones.
+  - capture both photos directly from a live camera preview, with retake and camera-switch controls;
+  - no gallery, file picker, or sample-photo action in the current flow;
+  - save the before photo first, then show “You can start cleaning now!”;
+  - tap **Done cleaning** to open the camera for the after photo;
+  - display the actual captured photos together for comparison.
 
-- **AI-assisted, server-authoritative verification**
-  - a low-effort Claude Haiku request compares both private images together;
-  - the server combines Claude confidence with pHash and EXIF geo/time signals;
-  - the client cannot submit an authoritative outcome or reward instruction.
+- **Simple, focused navigation**
+  - **Clean up** contains camera capture, the cleanup stage, photo review, and the result;
+  - **Progress** contains points earned, completed cleanups, community progress, and personal photo history;
+  - `/mission` and `/verify` redirect to the cleanup tab;
+  - repeated marketing sections and overlapping mission pages are removed from the active UI.
 
-- **Three-way integrity outcome**
-  - `pass`: atomically complete and award;
-  - `review`: freeze borderline, non-duplicate evidence without points or campaign progress;
-  - `reject`: protect the sponsor pool and let the owner retry where appropriate;
-  - duplicate evidence is always a hard reject and cannot be human-approved.
-
-- **Secure exceptional human review**
-  - `/api/review` fails closed behind a server-only bearer token;
-  - live evidence is exposed only through read-only signed URLs that expire after five minutes;
-  - a generated `reviewId` binds approve, deny, and owner-withdraw actions to the exact held evidence;
-  - append-only audit rows survive later retries and seed resets;
-  - there is no organizer or reviewer dashboard.
+- **Immediate demo results**
+  - verification is visibly labeled as simulated; no AI analysis takes place;
+  - the result automatically shows points earned and the community count increasing;
+  - no extra “Show progress” action is needed;
+  - the Progress tab reflects completed cleanups when opened.
 
 - **Owner-visible recovery**
-  - Mission and Verify show pending and denied review status in the existing product routes;
-  - owners can withdraw a pending claim or submit a clearer after photo after denial;
-  - pending evidence cannot be replaced or re-verified.
+  - photos and unfinished cleanups are saved in this browser using IndexedDB;
+  - returning to the cleanup tab resumes the saved before-photo or after-photo stage;
+  - storage failures preserve the current photo for retry;
+  - camera permission and availability errors explain how to continue without offering a gallery fallback.
 
-- **Atomic sponsor accounting and rewards**
-  - successful automatic and human approvals use database row locks and `counted` guards;
-  - campaign progress, points, verified counts, and first-cleanup coupon state update transactionally;
-  - repeated or concurrent approval cannot count the same submission twice.
+- **Local history and demo rewards**
+  - retain the latest 20 completed photo pairs alongside lifetime demo points and cleanup totals;
+  - completing the same saved cleanup again cannot award it twice;
+  - clearing browser site data removes these local photos, drafts, and totals;
+  - local results do not update the persistent Supabase ledger.
 
-- **Private evidence and authentication**
-  - Supabase Auth provides cookie-backed accounts;
-  - evidence lives in a private Supabase Storage bucket;
-  - owner checks prevent users from reading or mutating another user’s submission;
-  - versioned consent covers Claude processing and exceptional authorized human inspection.
+- **Retained AI-assisted verification backend**
+  - a server-side Claude Haiku request compares both private images together;
+  - the server combines Claude confidence with perceptual duplicate and EXIF geo/time signals;
+  - server-owned `pass`, `review`, and `reject` decisions protect persistent rewards;
+  - these APIs are retained separately and are not used by the current camera demo.
 
-- **Reliable demo fallback**
-  - the app runs without live Supabase or Claude credentials;
-  - the legitimate seeded flow deterministically awards points;
-  - demo unknown, foreign-owned, or pending-review submissions fail closed rather than minting fallback rewards.
+- **Retained private evidence, authentication, and human review**
+  - Supabase Auth provides cookie-backed accounts when configured;
+  - the retained backend supports private Supabase Storage, ownership checks, atomic rewards, and evidence-bound review;
+  - `/api/review` requires a server-only bearer token and provides five-minute evidence links;
+  - there is no organizer or reviewer dashboard in the current MVP.
 
 ## Technical highlights
 
 ### 1. Fixed verification pipeline
+
+The active camera demo follows a local flow:
+
+```text
+live camera → before-photo review → save before photo
+  → cleanup stage → live camera → after-photo review
+  → simulated verification → immediate reward and progress
+```
+
+The retained server implementation follows the original verification order:
 
 ```text
 validate owner + state + image + rate
@@ -99,23 +86,27 @@ validate owner + state + image + rate
   → server composite outcome: pass | review | reject
 ```
 
-Missing EXIF is a soft signal, not an automatic rejection. Duplicate evidence dominates every other signal and always rejects.
+In that backend, missing EXIF is a soft signal rather than an automatic rejection. Duplicate evidence always rejects. Neither check runs in the active simulated verification flow.
 
 ### 2. Evidence-bound review
 
-A live review hold locks the submission, confirms the assessed `after_ref` is still current, stores the exact pHashes/metadata/verdict, and generates a unique `review_id`. Reviewer and owner actions must present that ID, so stale decisions cannot resolve a newer photo pair.
+The retained live review implementation locks a submission, confirms the assessed `after_ref` is still current, stores the exact evidence signals and verdict, and generates a unique `review_id`. Reviewer and owner actions must present that ID so stale decisions cannot resolve a newer photo pair. The current camera UI does not submit claims for human review.
 
 ### 3. Atomic approval
 
-PostgreSQL functions lock the submission, campaign, and user records. Human approval of a held claim completes the exact evidence and applies campaign progress and rewards in one transaction. Exact replays return without awarding again.
+The active demo completes a saved draft in an IndexedDB read/write transaction, updating history and totals together. Repeated completion of the same retained cleanup returns without awarding again.
+
+The retained PostgreSQL functions use submission, campaign, and user row locks to apply persistent progress and rewards exactly once. These database functions are not called by the current UI.
 
 ### 4. Reset-safe audit history
 
-`review_audit` stores held, approved, denied, and withdrawn events under stable submission/review UUIDs. It intentionally does not foreign-key active demo submissions, allowing canonical seed rows to be deleted and recreated without erasing history or blocking reset.
+The retained backend's `review_audit` stores held, approved, denied, and withdrawn events under stable submission/review UUIDs. It intentionally does not foreign-key active demo submissions, allowing canonical seed rows to be recreated without erasing audit history. The current browser-local photo history is separate from this audit trail.
 
 ### 5. Live and demo isolation
 
-A seeded result never mutates the persistent Supabase-funded ledger. Integration failures may switch the user workflow to isolated local demo state, while ownership, lifecycle, and malformed-input errors remain explicit 4xx responses.
+The current camera flow stores evidence and simulated rewards locally regardless of Claude configuration. It never sends photos to Claude or changes the Supabase-funded ledger.
+
+The retained API service layer separately supports live/demo fallback and explicit ownership, lifecycle, and malformed-input errors. Configuring those services does not connect them to the new camera flow automatically.
 
 ## Tech stack
 
@@ -123,49 +114,56 @@ A seeded result never mutates the persistent Supabase-funded ledger. Integration
 |---|---|
 | Frontend | Next.js 16, React 19, TypeScript |
 | Styling | Custom CSS, mobile-first responsive design |
-| Animation | Framer Motion, canvas-confetti |
-| Backend | Next.js Route Handlers |
-| Authentication | Supabase Auth |
-| Database | Supabase Postgres |
-| Storage | Private Supabase Storage |
-| AI verification | Anthropic Claude Haiku Vision |
-| Image processing | Sharp |
-| Metadata | exifr |
+| Camera | Browser MediaDevices API and canvas capture |
+| Animation | CSS transitions and Framer Motion navigation |
+| Local data | IndexedDB for photos, drafts, history, and demo totals |
+| Backend | Next.js Route Handlers; retained verification APIs |
+| Authentication | Optional Supabase Auth |
+| Database | Supabase Postgres for the retained backend |
+| Storage | Private Supabase Storage for the retained backend |
+| AI verification | Retained Anthropic Claude Haiku Vision integration; simulated in the current UI |
+| Image processing | Sharp in the retained server upload and verification paths |
+| Metadata | exifr in the retained backend |
 | Testing | Vitest, Testing Library |
 
 ## Architecture
 
 ```text
-Exactly four product routes
-  /  ·  /mission  ·  /verify  ·  /impact
-                    │
-                    ▼
-Owner-authenticated APIs
-  campaign · upload · submissions/withdraw · verify
-                    │
-         pass | review | reject
-          │       │       └─ reject/retry, no reward
-          │       └─ frozen hold, no reward
-          │
-          └──────────────┐
-                         ▼
-Bearer-authenticated /api/review (operator API only)
-  five-minute evidence links · approve · deny
-                         │
-                         ▼
-Supabase Postgres + private Storage
-  atomic finalization · review audit · funded progress
+Two product tabs
+  / (Clean up)                       /impact (Progress)
+        │                                    │
+        ▼                                    ▼
+Live camera → before → clean → after      Points + counts + history
+        │                                    ▲
+        ▼                                    │
+Simulated verification → immediate result ────┘
+        │                                    │
+        └───────────────┬────────────────────┘
+                        ▼
+                Browser IndexedDB
+          photos · draft · history · totals
+
+/mission and /verify → redirect to /
+
+Retained backend (not connected to the current photo flow)
+  owner-authenticated APIs → verification pipeline
+    → Supabase Postgres + private Storage + Claude
+  bearer-authenticated /api/review → approve / deny
 ```
 
 Important files:
 
-- `components/verify-client.tsx` — capture, consent, outcomes, review status, and recovery
-- `lib/claude.ts` — image normalization and one Claude multimodal request
-- `lib/pipeline.ts` — fixed server-authoritative verification order
-- `lib/verdict.ts` — pass/review/reject policy
-- `lib/reviewer-auth.ts` — fail-closed, constant-time operator token validation
-- `lib/supabase-store.ts` — private evidence and durable review/reward operations
-- `lib/services.ts` — live/demo isolation and fallback selection
+- `components/cleanup-client.tsx` — capture stages, cleanup pause, and immediate results
+- `components/camera-capture.tsx` — live camera preview, capture, camera switching, and permission handling
+- `components/progress-client.tsx` — personal totals, community progress, and photo history
+- `components/app-shell.tsx` — Clean up and Progress navigation
+- `lib/local-cleanups.ts` — IndexedDB persistence and transactional demo completion
+- `lib/claude.ts` — retained image normalization and Claude multimodal request
+- `lib/pipeline.ts` — retained server-authoritative verification order
+- `lib/verdict.ts` — retained pass/review/reject policy
+- `lib/reviewer-auth.ts` — retained operator token validation
+- `lib/supabase-store.ts` — retained private evidence and durable review/reward operations
+- `lib/services.ts` — retained API live/demo isolation and fallback selection
 - `supabase/schema.sql` — private schema, lifecycle, and reset-safe review audit
 - `supabase/functions.sql` — atomic finalization, hold, resolution, and withdrawal RPCs
 
@@ -175,23 +173,37 @@ Important files:
 
 - Node.js **20.9+**
 - npm
-- Optional Supabase credentials for persistent auth/storage
-- Optional Anthropic API key for live AI verification
+- A camera-enabled device and browser with site storage enabled
+- Localhost or HTTPS for camera access
+- Optional Supabase credentials for authentication and the retained backend
+- Optional Anthropic API key for the retained verification API; not required by the current UI
 
 ### Install and run
 
 ```bash
-npm install
-cp .env.local.example .env.local
+npm ci --cache .npm-cache
 npm run dev
 ```
 
-Open `http://localhost:3000`. Without external credentials, Sprout uses seeded demo data.
+On Windows PowerShell:
+
+```powershell
+npm.cmd ci --cache .npm-cache
+npm.cmd run dev
+```
+
+Open `http://localhost:3000`. Saving source changes updates the local app through Next.js Fast Refresh, without deploying again. If the dev server is already running, use that server rather than starting another copy. The ignored project-local `.npm-cache` keeps dependency downloads off the Windows system drive when this project lives on another drive.
+
+Allow camera access when prompted after tapping the camera button. A phone accessing the computer through a plain HTTP network address cannot use this camera flow; use an HTTPS development preview for phone testing. Photos and progress remain in the browser where they were created.
+
+No environment file or external credentials are needed for the camera demo. To configure optional authentication or the retained backend, copy `.env.local.example` to `.env.local` and fill in the relevant values below.
 
 ### Configure live services
 
+These settings configure optional authentication and the retained live backend. They do not activate AI analysis in the current camera UI.
+
 ```env
-# Server-only Claude settings
+# Server-only Claude settings for the retained verification API
 ANTHROPIC_API_KEY=
 ANTHROPIC_MODEL=
 
@@ -220,6 +232,8 @@ Security rules:
 
 ### Apply schema and seed
 
+This setup is only needed for the retained Supabase backend; it is not required for the browser-local camera demo.
+
 Run these separately, in order, in the Supabase SQL editor:
 
 1. `supabase/schema.sql`
@@ -231,11 +245,11 @@ Then upload/reset canonical fixtures:
 npm run seed
 ```
 
-The seed command fails immediately if active-row cleanup cannot complete. Audit history retains stable UUIDs without blocking reset.
+The seed command fails immediately if active-row cleanup cannot complete. Audit history retains stable UUIDs without blocking reset. Seeding Supabase does not reset browser-local photos or progress.
 
 ## Human-review operator API
 
-There is no reviewer web page. Every request requires the configured bearer token.
+The retained backend provides operator review independently of the current camera demo. There is no reviewer web page, and local demo cleanups do not appear in this queue. Every request requires the configured bearer token.
 
 - `GET /api/review` lists current held claims. Live claims include newly generated read-only evidence URLs valid for five minutes.
 - `POST /api/review` accepts:
@@ -248,7 +262,7 @@ There is no reviewer web page. Every request requires the configured bearer toke
 }
 ```
 
-`action` may be `approve` or `deny`. Approval is atomic and idempotent. Denial awards nothing and reopens the original committed-before submission for a new after photo.
+`action` may be `approve` or `deny`. Approval is atomic and idempotent. Denial awards nothing and reopens the original committed-before submission for a new after photo through the retained backend.
 
 ## Validation
 
@@ -257,37 +271,45 @@ npm test
 npm run build
 ```
 
-Current local validation: **61/61 tests pass** and the production build succeeds. SQL contracts are checked statically; apply both SQL files to a disposable Supabase project before production rollout because this workspace does not include a local PostgreSQL runtime.
+On Windows PowerShell, use `npm.cmd` for these commands if script execution policy blocks `npm.ps1`.
+
+Latest local validation: **67/67 tests pass** and the production build succeeds. Tests cover the new cleanup flow, saved-photo recovery, immediate results, camera permission errors, and camera release alongside the retained backend tests. Physical camera capture still needs a manual browser check. SQL contracts are checked statically; apply both SQL files to a disposable Supabase project before using the retained backend in production.
 
 ## Demo flows
 
 ### Legitimate cleanup
 
-1. Open the featured mission.
-2. Commit a before photo.
-3. Complete the cleanup and submit a matching after photo.
-4. Sprout checks duplicate, metadata, and visual signals.
-5. A pass awards points and moves sponsor progress exactly once.
+1. Open **Clean up** and tap the large **Take before photo** button.
+2. Capture a photo with the live camera, review it, and tap **Use photo**.
+3. The app shows **You can start cleaning now!** and saves the before photo on this device.
+4. Finish cleaning and tap **Done cleaning** to open the camera again.
+5. Capture an after photo from the same angle and tap **Verify cleanup**.
+6. Simulated verification automatically reveals earned points and the updated campaign count.
+7. Open **Progress** to see totals and before/after history. Returning before completion resumes the saved cleanup.
 
 ### Borderline review
+
+This scenario belongs to the retained backend and is not exposed in the current camera demo.
 
 1. Borderline non-duplicate evidence enters `pending_review`.
 2. Points, coupon, and funded progress remain unchanged.
 3. An authorized operator may inspect the frozen pair using expiring links.
-4. Approval awards exactly once; denial or owner withdrawal permits a clearer after photo.
+4. Approval awards exactly once; denial or owner withdrawal permits a clearer after photo through the retained backend.
 
 ### Fraud rejection
 
-1. Load intentionally reused evidence.
-2. Duplicate and location signals trigger rejection.
-3. No points or sponsor progress are awarded, and the attempt never enters review.
+The current UI requires fresh camera capture and offers no gallery upload or staged-fraud sample. Its verification remains simulated, so it does not perform actual fraud detection.
+
+The retained backend supports duplicate-photo rejection, metadata signals, and visual assessment. Duplicate evidence receives no points or sponsor progress and cannot enter human review. Camera-only capture limits casual reuse but does not prove that a cleanup occurred.
 
 ## Honest boundaries and future improvements
 
-- Sponsor names, offers, coupon, and money are illustrative; no real payment or redeemability is claimed.
-- AI plus human review raises the cost of cheating but is not fraud-proof.
-- Production still needs published evidence-retention/deletion policy, individual reviewer identities, token rotation/revocation, account recovery/deletion, and distributed rate limiting.
-- Future versions may support sponsor-created campaigns, downloadable impact reports, real reward redemption, and additional evidence-compatible environmental actions.
+- Current verification, points, sponsor names, locations, and campaign funding are illustrative; no real payment or redeemability is claimed.
+- The camera flow does not call Claude, run the retained fraud checks, or upload photos to Supabase. Connecting that flow to the retained verification backend is future work.
+- Camera-only capture does not prevent all fraud. The retained AI and human-review system also cannot prove every aspect of a cleanup.
+- Photos and progress are browser-local, do not sync across devices, and are removed when site data is cleared. The latest 20 photo pairs are retained alongside lifetime demo totals.
+- Production still needs a published evidence-retention/deletion policy, individual reviewer identities, token rotation/revocation, account recovery/deletion, and distributed rate limiting.
+- Future versions may support sponsor-created campaigns, downloadable impact reports, real reward redemption, and additional environmental actions.
 - The current MVP intentionally has no sponsor, organizer, or reviewer dashboard.
 
 ## License
