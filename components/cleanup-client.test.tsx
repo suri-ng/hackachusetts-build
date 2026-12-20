@@ -3,6 +3,9 @@ import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { CleanupClient } from './cleanup-client';
 import { getDemoSnapshot } from '@/lib/demo-store';
 import { emptyCleanupState, finishCleanup, loadCleanups, saveAfter, saveBefore } from '@/lib/local-cleanups';
+import { celebrate } from './confetti';
+
+vi.mock('./confetti', () => ({ celebrate: vi.fn() }));
 
 vi.mock('@/lib/local-cleanups', async (importOriginal) => ({
   ...await importOriginal<typeof import('@/lib/local-cleanups')>(),
@@ -57,6 +60,10 @@ describe('camera-first cleanup', () => {
     expect(screen.getByAltText('Completed cleanup before')).toHaveAttribute('src', draft.before);
     expect(screen.queryByRole('button', { name: /show progress/i })).toBeNull();
     expect(finishCleanup).toHaveBeenCalledTimes(1);
+    expect(celebrate).toHaveBeenCalledTimes(1);
+    fireEvent.click(screen.getByRole('button', { name: /start another cleanup/i }));
+    expect(screen.getByRole('button', { name: /take before photo/i })).toBeEnabled();
+    expect(celebrate).toHaveBeenCalledTimes(1);
   });
 
   it('resumes an unfinished cleanup after navigation or reload', async () => {

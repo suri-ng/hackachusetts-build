@@ -39,6 +39,7 @@ The current MVP demonstrates this workflow through two tabs, **Clean up** and **
   - the result automatically shows points earned and the community count increasing;
   - no extra “Show progress” action is needed;
   - the Progress tab reflects completed cleanups when opened.
+  - screen transitions, spring feedback, photo scanning, animated totals, and completion confetti bring motion to the flow while respecting reduced-motion preferences.
 
 - **Owner-visible recovery**
   - photos and unfinished cleanups are saved in this browser using IndexedDB;
@@ -115,7 +116,7 @@ The retained API service layer separately supports live/demo fallback and explic
 | Frontend | Next.js 16, React 19, TypeScript |
 | Styling | Custom CSS, mobile-first responsive design |
 | Camera | Browser MediaDevices API and canvas capture |
-| Animation | CSS transitions and Framer Motion navigation |
+| Animation | Framer Motion transitions and counters, animated progress, CSS effects, canvas-confetti |
 | Local data | IndexedDB for photos, drafts, history, and demo totals |
 | Backend | Next.js Route Handlers; retained verification APIs |
 | Authentication | Optional Supabase Auth |
