@@ -1,10 +1,5 @@
-import { MissionContent } from '@/components/mission-content';
-import { campaignWithFallback } from '@/lib/services';
-import { requirePageIdentity } from '@/lib/supabase/server';
+﻿import { redirect } from 'next/navigation';
 
-export const dynamic = 'force-dynamic';
-
-export default async function MissionDetailPage() {
-  const identity = await requirePageIdentity();
-  return <MissionContent data={await campaignWithFallback(identity)} />;
+export default function MissionPage() {
+  redirect('/');
 }

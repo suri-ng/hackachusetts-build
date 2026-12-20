@@ -10,10 +10,8 @@ import { supabaseAuthConfigured } from '@/lib/supabase/public-config';
 import { Icon, SproutLogo, type IconName } from './icons';
 
 const nav: Array<{ href: string; label: string; icon: IconName }> = [
-  { href: '/', label: 'Home', icon: 'home' },
-  { href: '/mission', label: 'Mission', icon: 'mission' },
-  { href: '/verify', label: 'Verify', icon: 'camera' },
-  { href: '/impact', label: 'Impact', icon: 'impact' },
+  { href: '/', label: 'Clean up', icon: 'camera' },
+  { href: '/impact', label: 'Progress', icon: 'impact' },
 ];
 
 export function AppShell({
@@ -60,7 +58,7 @@ export function AppShell({
             })}
           </nav>
           <div className="header-actions">
-            <span className={mode === 'supabase' ? 'demo-chip live-stack' : 'demo-chip'}><span className="demo-dot" /> {mode === 'supabase' ? 'Supabase live' : mode === 'fallback-demo' ? 'Fallback demo' : 'Seeded demo'}</span>
+            <span className="demo-chip">{mode === 'supabase' ? 'Live' : 'Demo'}</span>
             <Link href="/impact" className="points-pill" aria-label={`${points.toLocaleString()} Sprout points`}>
               <Icon name="leaf" size={17} />
               <strong>{points.toLocaleString()}</strong>
@@ -80,7 +78,7 @@ export function AppShell({
                 </button>
               </div>
             ) : (
-              <Link href="/impact" className="avatar" aria-label="Open impact profile">{user.initials}</Link>
+              <Link href="/impact" className="avatar" aria-label="Open your progress">{user.initials}</Link>
             )}
           </div>
         </div>
