@@ -3,11 +3,12 @@
 import Link from 'next/link';
 import { useState } from 'react';
 import { usePathname, useRouter } from 'next/navigation';
-import { motion } from 'framer-motion';
+import { motion, useReducedMotion } from 'framer-motion';
 import type { DataMode, DemoUserView } from '@/lib/domain';
 import { getBrowserSupabaseClient } from '@/lib/supabase/client';
 import { supabaseAuthConfigured } from '@/lib/supabase/public-config';
 import { Icon, SproutLogo, type IconName } from './icons';
+import { AnimatedNumber } from './animated-metrics';
 
 const nav: Array<{ href: string; label: string; icon: IconName }> = [
   { href: '/', label: 'Clean up', icon: 'camera' },
@@ -26,6 +27,7 @@ export function AppShell({
   user: Pick<DemoUserView, 'username' | 'initials'>;
 }) {
   const pathname = usePathname();
+  const reduceMotion = useReducedMotion();
   const router = useRouter();
   const [signingOut, setSigningOut] = useState(false);
   const authEnabled = supabaseAuthConfigured();
@@ -61,7 +63,10 @@ export function AppShell({
             <span className="demo-chip">{mode === 'supabase' ? 'Live' : 'Demo'}</span>
             <Link href="/impact" className="points-pill" aria-label={`${points.toLocaleString()} Sprout points`}>
               <Icon name="leaf" size={17} />
-              <strong>{points.toLocaleString()}</strong>
+              <motion.strong key={points}
+                initial={reduceMotion ? false : { scale: 1.2 }} animate={{ scale: 1 }}
+                transition={{ type: 'spring', stiffness: 330, damping: 16 }}
+              ><AnimatedNumber value={points} /></motion.strong>
             </Link>
             {authEnabled ? (
               <div className="account-actions">
@@ -83,12 +88,17 @@ export function AppShell({
           </div>
         </div>
       </header>
-      <main id="main-content" className="main-content">{children}</main>
+      <motion.main key={pathname} id="main-content" className="main-content"
+        initial={reduceMotion ? false : { opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }}
+        transition={{ duration: reduceMotion ? 0 : 0.3, ease: [0.22, 1, 0.36, 1] }}
+      >{children}</motion.main>
       <nav className="mobile-nav" aria-label="Mobile navigation">
         {nav.map((item) => {
           const active = item.href === '/' ? pathname === '/' : pathname.startsWith(item.href);
           return (
             <Link key={item.href} href={item.href} className={active ? 'mobile-nav-link active' : 'mobile-nav-link'}>
+              {active && <motion.span layoutId="mobile-nav-active" className="mobile-nav-active-pill"
+                transition={{ type: 'spring', stiffness: 380, damping: 30 }} />}
               <span className="mobile-nav-icon"><Icon name={item.icon} size={21} /></span>
               <span>{item.label}</span>
             </Link>
